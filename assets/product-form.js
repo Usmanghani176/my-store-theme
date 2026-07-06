@@ -18,6 +18,8 @@ if (!customElements.get('product-form')) {
       }
 
       onSubmitHandler(evt) {
+        if (evt.submitter?.getAttribute('name') !== 'add') return;
+
         evt.preventDefault();
         if (this.submitButton.getAttribute('aria-disabled') === 'true') return;
 
@@ -142,6 +144,15 @@ if (!customElements.get('product-form')) {
         } else {
           this.submitButton.removeAttribute('disabled');
           this.submitButtonText.textContent = window.variantStrings.addToCart;
+        }
+
+        const checkoutButton = this.querySelector('[name="checkout"]');
+        if (!checkoutButton) return;
+
+        if (disable) {
+          checkoutButton.setAttribute('disabled', 'disabled');
+        } else {
+          checkoutButton.removeAttribute('disabled');
         }
       }
 
