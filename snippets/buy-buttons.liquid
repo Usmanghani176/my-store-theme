@@ -95,8 +95,8 @@
           </button>
           {%- if show_dynamic_checkout -%}
             <button
-              type="submit"
-              name="checkout"
+              type="button"
+              data-checkout-button
               id="ProductCheckoutButton-{{ section_id }}"
               class="product-form__checkout button button--full-width button--primary"
               {% if product.selected_or_first_available_variant.available == false

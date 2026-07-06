@@ -11,8 +11,13 @@ if (!customElements.get('product-form')) {
         this.cart = document.querySelector('cart-notification') || document.querySelector('cart-drawer');
         this.submitButton = this.querySelector('[type="submit"]');
         this.submitButtonText = this.submitButton.querySelector('span');
+        this.checkoutButton = this.querySelector('[data-checkout-button]');
 
         if (document.querySelector('cart-drawer')) this.submitButton.setAttribute('aria-haspopup', 'dialog');
+
+        if (this.checkoutButton) {
+          this.checkoutButton.addEventListener('click', this.onCheckoutClick.bind(this));
+        }
 
         this.hideErrors = this.dataset.hideErrors === 'true';
       }
@@ -122,6 +127,59 @@ if (!customElements.get('product-form')) {
           });
       }
 
+      onCheckoutClick(evt) {
+        evt.preventDefault();
+        if (this.checkoutButton.disabled || this.checkoutButton.getAttribute('aria-disabled') === 'true') return;
+
+        this.handleErrorMessage();
+
+        const variantId = this.variantIdInput.value;
+        const quantityInput =
+          document.querySelector(`[form="${this.form.id}"][name="quantity"]`) ||
+          this.form.querySelector('[name="quantity"]');
+        const quantity = parseInt(quantityInput?.value) || 1;
+
+        this.checkoutButton.setAttribute('aria-disabled', 'true');
+        this.checkoutButton.classList.add('loading');
+
+        fetch(`${routes.cart_add_url}.js`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Accept: 'application/json',
+          },
+          body: JSON.stringify({
+            items: [{ id: variantId, quantity }],
+          }),
+        })
+          .then((response) => response.json())
+          .then((response) => {
+            if (response.status) {
+              this.handleErrorMessage(response.description);
+              this.checkoutButton.removeAttribute('aria-disabled');
+              this.checkoutButton.classList.remove('loading');
+              return;
+            }
+
+            this.redirectToCheckout();
+          })
+          .catch((e) => {
+            console.error(e);
+            this.handleErrorMessage(window.cartStrings?.error || 'Could not start checkout.');
+            this.checkoutButton.removeAttribute('aria-disabled');
+            this.checkoutButton.classList.remove('loading');
+          });
+      }
+
+      redirectToCheckout() {
+        const checkoutUrl = routes.checkout_url || '/checkout';
+        if (window.top !== window.self) {
+          window.top.location.href = checkoutUrl;
+        } else {
+          window.location.href = checkoutUrl;
+        }
+      }
+
       handleErrorMessage(errorMessage = false) {
         if (this.hideErrors) return;
 
@@ -146,7 +204,7 @@ if (!customElements.get('product-form')) {
           this.submitButtonText.textContent = window.variantStrings.addToCart;
         }
 
-        const checkoutButton = this.querySelector('[name="checkout"]');
+        const checkoutButton = this.querySelector('[data-checkout-button]');
         if (!checkoutButton) return;
 
         if (disable) {
